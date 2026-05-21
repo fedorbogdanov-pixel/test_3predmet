@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>💻 Информатика: Агро-ИТ | Иркутский аграрный техникум</title>
+  <style>
+    :root {
+      --bg: #f4f7fa; --card: #ffffff; --primary: #2e7d32; --primary-hover: #1b5e20;
+      --tech: #1565c0; --accent: #ff8f00; --text: #1b1b1b; --text-light: #555;
+      --success: #2e7d32; --error: #c62828; --border: #c8e6c9; --shadow: 0 4px 12px rgba(0,0,0,0.08);
+      --radius: 10px; --timer-green: #43a047; --timer-yellow: #ffb300; --timer-red: #e53935;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .app-container { width: 100%; max-width: 750px; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; position: relative; }
+    .header { background: linear-gradient(135deg, var(--primary) 0%, var(--tech) 100%); color: white; padding: 16px 24px; text-align: center; display: flex; justify-content: space-between; align-items: center; }
+    .header h1 { font-size: 1.3rem; margin: 0; }
+    .header p { font-size: 0.8rem; opacity: 0.9; margin: 2px 0 0; }
+    .header-controls { display: flex; gap: 10px; }
+    .btn-icon { background: rgba(255,255,255,0.2); border: none; color: white; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; font-size: 1.1rem; transition: 0.2s; }
+    .btn-icon:hover { background: rgba(255,255,255,0.3); }
+
+    .screen { display: none; padding: 24px; animation: fadeIn 0.3s ease; }
+    .screen.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    
+    .input-group { margin-bottom: 20px; }
+    .input-group label { display: block; margin-bottom: 8px; font-weight: 500; }
+    .input-group input { width: 100%; padding: 12px; border: 2px solid var(--border); border-radius: 6px; font-size: 1rem; transition: 0.2s; }
+    .input-group input:focus { outline: none; border-color: var(--primary); }
+    
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 20px; background: var(--primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 1rem; font-weight: 500; transition: 0.2s; width: 100%; margin-top: 8px; }
+    .btn:hover { background: var(--primary-hover); }
+    .btn:disabled { background: #a5d6a7; cursor: not-allowed; }
+    .btn.secondary { background: #e8f5e9; color: var(--primary); border: 1px solid var(--border); }
+    .btn.secondary:hover { background: #c8e6c9; }
+    .btn.accent { background: var(--accent); color: #fff; }
+    .btn.accent:hover { background: #e65c00; }
+
+    .menu-stats { display: flex; justify-content: space-between; align-items: center; background: #e8f5e9; padding: 12px; border-radius: 8px; margin-bottom: 20px; }
+    .level-grid { display: grid; gap: 12px; margin-bottom: 20px; }
+    .level-card { background: #f8fafc; border: 2px solid var(--border); padding: 16px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
+    .level-card.locked { opacity: 0.6; background: #f0f0f0; }
+    .level-card.completed { border-color: var(--success); background: #e8f5e9; }
+    .level-title { font-weight: 600; }
+    .level-status { font-size: 0.85rem; color: var(--text-light); }
+
+    .timer-container { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding: 10px; background: #f5f5f5; border-radius: 8px; }
+    .timer-display { font-size: 1.5rem; font-weight: bold; min-width: 60px; text-align: center; }
+    .timer-bar { flex: 1; height: 10px; background: #e0e0e0; border-radius: 5px; overflow: hidden; }
+    .timer-fill { height: 100%; background: var(--timer-green); width: 100%; transition: width 0.3s linear, background 0.3s; }
+    .timer-fill.warning { background: var(--timer-yellow); }
+    .timer-fill.danger { background: var(--timer-red); animation: pulse 0.5s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.7} }
+
+    .quiz-progress { height: 8px; background: #e0e0e0; border-radius: 4px; margin-bottom: 20px; overflow: hidden; }
+    .quiz-progress-bar { height: 100%; background: var(--primary); width: 0%; transition: width 0.3s; }
+    .question-text { font-size: 1.15rem; margin-bottom: 20px; line-height: 1.4; }
+    .options { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
+    .option { padding: 14px; border: 2px solid var(--border); border-radius: 8px; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 10px; }
+    .option:hover { border-color: var(--primary); background: #f0f7f0; }
+    .option.selected { border-color: var(--primary); background: #e8f5e9; }
+    .option-marker { width: 24px; height: 24px; border: 2px solid #ccc; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.8rem; }
+    .option.selected .option-marker { background: var(--primary); color: white; border-color: var(--primary); }
+
+    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 50%{transform:translateX(6px)} 75%{transform:translateX(-3px)} }
+    @keyframes flashGreen { 0%{background:#d4edda; border-color:#28a745} 100%{background:#e8f5e9; border-color:var(--border)} }
+    .option.correct-anim { animation: flashGreen 0.6s ease forwards; }
+    .option.wrong-anim { animation: shake 0.5s ease; border-color: #c62828 !important; background: #f8d7da !important; }
+
+    .result-card { text-align: center; padding: 20px; background: #f8fafc; border-radius: 8px; margin-bottom: 20px; }
+    .score-big { font-size: 2.5rem; font-weight: 800; color: var(--primary); margin: 10px 0; }
+    .status-msg { font-size: 1.1rem; font-weight: 600; margin-bottom: 15px; }
+    .status-msg.success { color: var(--success); }
+    .status-msg.fail { color: var(--error); }
+
+    .shop-list { display: flex; flex-direction: column; gap: 10px; max-height: 400px; overflow-y: auto; padding-right: 5px; }
+    .shop-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; border: 1px solid var(--border); border-radius: 6px; }
+    .shop-item.owned { background: #e8f5e9; border-color: var(--success); opacity: 0.8; }
+    .shop-info h4 { font-size: 1rem; margin-bottom: 2px; }
+    .shop-info p { font-size: 0.85rem; color: var(--text-light); }
+    .shop-cost { font-weight: bold; color: var(--accent); white-space: nowrap; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+<div class="app-container">
+  <div class="header">
+    <div>
+      <h1>💻 Информатика: Агро-ИТ</h1>
+      <p>Иркутский аграрный техникум | Агрономы • Ветеринары • Механики • Электрики</p>
+    </div>
+    <div class="header-controls">
+      <button class="btn-icon" id="mute-btn" title="Вкл/Выкл звук">🔊</button>
+    </div>
+  </div>
+
+  <div id="screen-login" class="screen active">
+    <div class="input-group">
+      <label>Введите ваше ФИО</label>
+      <input type="text" id="username-input" placeholder="Иванов Иван Иванович" autocomplete="off">
+    </div>
+    <button class="btn" onclick="login()">Войти в систему</button>
+  </div>
+
+  <div id="screen-menu" class="screen">
+    <div class="menu-stats">
+      <span id="user-display">Студент</span>
+      <span style="background:#fff; padding:6px 12px; border-radius:6px; border:1px solid #ccc; font-weight:600;">🪙 <span id="bits-display">0</span> АгроБитов</span>
+    </div>
+    <div id="levels-container" class="level-grid"></div>
+    <button class="btn secondary" onclick="showScreen('shop')">🛍 Магазин наград</button>
+    <button class="btn accent" onclick="exportCSV()">📊 Экспорт результатов (CSV)</button>
+  </div>
+
+  <div id="screen-quiz" class="screen">
+    <div class="timer-container">
+      <span style="font-size:0.9rem;color:var(--text-light);">⏱ Время:</span>
+      <div id="timer-display" class="timer-display">30</div>
+      <div class="timer-bar"><div id="timer-fill" class="timer-fill"></div></div>
+    </div>
+    
+    <div class="quiz-progress"><div id="progress-bar" class="quiz-progress-bar"></div></div>
+    <h3 id="quiz-level-title" style="margin-bottom:8px; color:var(--primary);"></h3>
+    <p id="question-counter" style="color:var(--text-light); margin-bottom:12px;"></p>
+    <div id="question-text" class="question-text"></div>
+    <div id="options-container" class="options"></div>
+    <button id="next-btn" class="btn" onclick="nextQuestion()" disabled>Далее ➜</button>
+  </div>
+
+  <div id="screen-result" class="screen">
+    <div class="result-card">
+      <p style="color:var(--text-light);">Ваш результат</p>
+      <div class="score-big"><span id="res-correct">0</span>/5</div>
+      <p>Начислено: <span id="res-points">0</span> 🪙</p>
+      <p>Бонус за точность: <span id="res-bonus">0</span> 🎁</p>
+      <p style="font-size:0.9rem; margin-top:8px;">Итого за уровень: <span id="res-total">0</span> АгроБитов</p>
+    </div>
+    <div id="res-message" class="status-msg"></div>
+    <button class="btn" onclick="showScreen('menu')">Вернуться в меню</button>
+  </div>
+
+  <div id="screen-shop" class="screen">
+    <h3 style="margin-bottom:12px;">🪙 Баланс: <span id="shop-bits">0</span> АгроБитов</h3>
+    <div id="shop-list" class="shop-list"></div>
+    <button class="btn secondary" onclick="showScreen('menu')" style="margin-top:15px;">Назад в меню</button>
+  </div>
+</div>
+
+<script>
+// ================= АУДИО ДВИЖОК =================
+let audioCtx = null;
+let isMuted = localStorage.getItem('agro_inform_mute') === 'true';
+const muteBtn = document.getElementById('mute-btn');
+
+function initAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  muteBtn.textContent = isMuted ? '🔇' : '🔊';
+}
+
+function playTone(freq, type, duration, delay = 0, vol = 0.1) {
+  if (isMuted || !audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(audioCtx.currentTime + delay);
+  osc.stop(audioCtx.currentTime + delay + duration);
+}
+
+const SFX = {
+  correct: () => { playTone(523.25, 'sine', 0.15, 0); playTone(659.25, 'sine', 0.15, 0.1); playTone(783.99, 'sine', 0.2, 0.2); },
+  wrong:   () => { playTone(150, 'sawtooth', 0.25, 0, 0.08); playTone(100, 'sawtooth', 0.2, 0.15, 0.08); },
+  warning: () => playTone(450, 'square', 0.1, 0, 0.1),
+  levelUp: () => [523,659,784,1047].forEach((f,i) => playTone(f, 'sine', 0.25, i*0.12, 0.12)),
+  fail:    () => { playTone(300, 'triangle', 0.3, 0, 0.1); playTone(200, 'triangle', 0.4, 0.2, 0.1); },
+  purchase:() => { playTone(1200, 'sine', 0.06, 0, 0.1); playTone(1600, 'sine', 0.12, 0.06, 0.1); },
+  click:   () => playTone(600, 'sine', 0.05, 0, 0.05)
+};
+
+muteBtn.onclick = () => { isMuted = !isMuted; localStorage.setItem('agro_inform_mute', isMuted); muteBtn.textContent = isMuted ? '🔇' : '🔊'; };
+
+// ================= ДАННЫЕ ИЗ ДОКУМЕНТА + ПРОДОЛЖЕНИЕ =================
+const LEVELS = {
+  1: { title: "Начинающий агро-программист → Цифровой фермер", points: 10, bonus: 20, threshold: 4, questions: [
+    {q:"Что такое операционная система?", opts:["Программа для создания текстов","Комплекс программ, управляющих работой компьютера и его взаимодействием с пользователем","Устройство для хранения данных"], ans:1},
+    {q:"Какой из перечисленных вариантов является примером операционной системы?", opts:["Microsoft Word","Adobe Photoshop","Windows 10"], ans:2},
+    {q:"Какое расширение обычно имеют текстовые документы, созданные в Microsoft Word?", opts:[".jpg",".docx",".mp3"], ans:1},
+    {q:"Что означает аббревиатура «ПК»?", opts:["Персональный компьютер","Профессиональный калькулятор","Программируемый контроллер"], ans:0},
+    {q:"Какая клавиша используется для удаления символа справа от курсора?", opts:["Backspace","Delete","Enter"], ans:1}
+  ]},
+  2: { title: "Цифровой фермер → Агро-технолог начального уровня", points: 15, bonus: 30, threshold: 4, questions: [
+    {q:"Какая программа лучше всего подходит для ведения учёта поголовья скота и ветеринарных мероприятий?", opts:["Microsoft PowerPoint","Microsoft Excel","Adobe Illustrator"], ans:1},
+    {q:"Для чего агроному может понадобиться ГИС (геоинформационная система)?", opts:["Для создания презентаций","Для анализа состояния полей, составления карт урожайности и планирования внесения удобрений","Для общения в мессенджерах"], ans:1},
+    {q:"Какое ПО используют для мониторинга работы сельскохозяйственной техники и отслеживания расхода топлива?", opts:["Системы спутникового мониторинга (ГЛОНАСС/GPS-трекеры)","Текстовые редакторы","Программы для создания музыки"], ans:0},
+    {q:"Какой тип данных чаще всего вводят в электронные таблицы при учёте урожая?", opts:["Стихи и художественные тексты","Числовые данные (вес, площадь, урожайность) и даты","Аудиозаписи"], ans:1},
+    {q:"Что позволяет сделать автоматизированная система контроля микроклимата в теплице?", opts:["Автоматически регулировать температуру, влажность и освещение для оптимального роста растений","Отправлять SMS о погоде","Играть музыку для растений"], ans:0}
+  ]},
+  3: { title: "Агро-технолог → Оператор сельхоз-ПО", points: 20, bonus: 40, threshold: 4, questions: [
+    {q:"Агроном использует ГИС для карты урожайности. Какие данные нужны в первую очередь?", opts:["Фотографии из соцсетей","Данные с датчиков комбайна, координаты GPS, типы почв","Расписание автобусов"], ans:1},
+    {q:"Ветеринар ведёт электронную карту здоровья животного. Какая программа подойдёт?", opts:["Видеомонтаж","Электронная таблица (Excel) или вет. программа учёта","Графический редактор"], ans:1},
+    {q:"Механизатор использует ГЛОНАСС для мониторинга техники. Что он отслеживает в реальном времени?", opts:["Настроение оператора","Местоположение, скорость, расход топлива, время работы двигателя","Прогноз погоды"], ans:1},
+    {q:"Электрик обслуживает электрооборудование фермы. Какое ПО поможет создать схему проводки?", opts:["Текстовый редактор","ПО для проектирования схем (AutoCAD Electrical, sPlan)","Браузер"], ans:1},
+    {q:"Агроном анализирует влажность почвы. Где удобнее построить график за месяц?", opts:["В презентации","В Excel, используя данные с датчиков","В мессенджере"], ans:1}
+  ]},
+  4: { title: "Оператор сельхоз-ПО → Агро-аналитик данных", points: 25, bonus: 50, threshold: 4, questions: [
+    {q:"Что такое «база данных» в компьютерном учёте фермы?", opts:["Программа для рисования схем","Структурированный набор информации для быстрого поиска и анализа в) Устройство охлаждения серверов"], ans:1},
+    {q:"Какой формат файла лучше для автоматического переноса данных между учётными системами?", opts:[".bmp",".csv (текстовые данные, разделённые запятыми)",".exe"], ans:1},
+    {q:"Для чего агро-аналитику нужны макросы в Excel?", opts:["Защита от вирусов","Автоматизация повторяющихся расчётов и отчётов одной кнопкой","Ускорение интернета"], ans:1},
+    {q:"Что означает термин «алгоритм» в программировании?", opts:["Пошаговая инструкция для решения задачи","Название процессора","Тип компьютерной мыши"], ans:0},
+    {q:"Преимущество облачных сервисов для совместной работы агрономов?", opts:["Автоудаление данных через час","Возможность одновременного доступа к файлам с разных устройств","Полное отключение от интернета"], ans:1}
+  ]},
+  5: { title: "Агро-аналитик → Инженер умных ферм", points: 30, bonus: 60, threshold: 4, questions: [
+    {q:"Что такое «Интернет вещей» (IoT) в животноводстве?", opts:["Соцсеть для фермеров","Сеть умных датчиков, передающих данные о животных и микроклимате на сервер","Интернет-магазин кормов"], ans:1},
+    {q:"Как ИИ помогает агрономам в борьбе с сорняками?", opts:["Заменяет тракториста","Анализирует снимки дронов и указывает координаты для точечной обработки","Угадывает погоду на месяц"], ans:1},
+    {q:"Зачем в агро-ИТ используют резервное копирование (бэкап)?", opts:["Увеличить ОЗУ","Сохранить копию данных на случай поломки или вирусной атаки","Ускорить загрузку ОС"], ans:1},
+    {q:"Что такое «цифровой двойник» сельхозпредприятия?", opts:["Второй компьютер директора","Виртуальная модель, имитирующая процессы для тестирования решений","Копия ключей от складов"], ans:1},
+    {q:"Принцип кибербезопасности фермерского хозяйства?", opts:["Открытый доступ ко всем серверам","Ограничение прав, пароли и антивирусы для защиты данных","Отключение всех ПК от сети"], ans:1}
+  ]}
+};
+
+const REWARDS = [
+  {id:"extra_attempt", name:"Дополнительный ход", desc:"Право на одну доп. попытку при тесте", cost:20},
+  {id:"hint", name:"Шпаргалка-подсказка", desc:"Краткая подсказка от преподавателя", cost:30},
+  {id:"cloud_access", name:"Час в облаке", desc:"Расширенный доступ к облаку на 1 неделю", cost:40},
+  {id:"macro_lesson", name:"Мастер макросов", desc:"Персональный урок по макросам Excel", cost:50},
+  {id:"pro_license", name:"Доступ к PRO-версии", desc:"Временная лицензия на проф. ПО на 1 мес.", cost:70},
+  {id:"skip_hw", name:"День без ДЗ", desc:"Освобождение от одного домашнего задания", cost:80},
+  {id:"expert_talk", name:"Эксперт-консультант", desc:"Провести мини-лекцию + бонус 50 АгроБитов", cost:100},
+  {id:"certificate", name:"Сертификат агро-ИТ", desc:"Электронный сертификат в портфолио", cost:120},
+  {id:"vip_status", name:"VIP-статус на неделю", desc:"Приоритет в выборе темы и материалов", cost:150}
+];
+
+// ================= СОСТОЯНИЕ =================
+let profile = { name: '', bits: 0, unlocked: [1], completed: [], rewards: [], history: [] };
+let quiz = { level: 1, current: 0, correct: 0, selected: null, timer: null, timeLeft: 30, feedbackPhase: false };
+const BASE_TIME = 30;
+const EXTRA_TIME = 15;
+const STORAGE_KEY = 'agro_inform_profile';
+
+function loadProfile() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) profile = JSON.parse(saved);
+  document.getElementById('username-input').value = profile.name;
+}
+
+function saveProfile() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+  updateUI();
+}
+
+function updateUI() {
+  document.getElementById('bits-display').textContent = profile.bits;
+  document.getElementById('user-display').textContent = profile.name;
+}
+
+// ================= НАВИГАЦИЯ =================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(`screen-${id}`).classList.add('active');
+  if (id === 'menu') renderMenu();
+  if (id === 'shop') renderShop();
+  if (id === 'quiz' && quiz.timer) clearInterval(quiz.timer);
+  if (audioCtx?.state === 'suspended') audioCtx.resume();
+}
+
+function login() {
+  initAudio();
+  SFX.click();
+  const name = document.getElementById('username-input').value.trim();
+  if (!name) return alert('Введите ФИО!');
+  profile.name = name;
+  if (!localStorage.getItem(STORAGE_KEY)) saveProfile();
+  updateUI();
+  showScreen('menu');
+}
+
+function renderMenu() {
+  const container = document.getElementById('levels-container');
+  container.innerHTML = '';
+  for (let l = 1; l <= 5; l++) {
+    const unlocked = profile.unlocked.includes(l);
+    const completed = profile.completed.includes(l);
+    const div = document.createElement('div');
+    div.className = `level-card ${!unlocked ? 'locked' : ''} ${completed ? 'completed' : ''}`;
+    div.innerHTML = `
+      <div>
+        <div class="level-title">Уровень ${l}: ${LEVELS[l].title.split('→')[0].trim()}</div>
+        <div class="level-status">${completed ? '✅ Пройден' : unlocked ? '▶️ Доступен' : '🔒 Заблокирован'}</div>
+      </div>
+      <button class="btn" style="width:auto;" ${!unlocked || completed ? 'disabled' : ''} onclick="startQuiz(${l})">Начать</button>
+    `;
+    container.appendChild(div);
+  }
+}
+
+// ================= ТАЙМЕР =================
+function startTimer() {
+  const hasExtra = profile.rewards.includes('extra_attempt');
+  quiz.timeLeft = BASE_TIME + (hasExtra ? EXTRA_TIME : 0);
+  updateTimerDisplay();
+  
+  quiz.timer = setInterval(() => {
+    quiz.timeLeft--;
+    updateTimerDisplay();
+    if (quiz.timeLeft <= 0) {
+      clearInterval(quiz.timer);
+      document.getElementById('timer-fill').classList.add('danger');
+      SFX.warning();
+      setTimeout(() => nextQuestion(true), 800);
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  const display = document.getElementById('timer-display');
+  const fill = document.getElementById('timer-fill');
+  const total = BASE_TIME + (profile.rewards.includes('extra_attempt') ? EXTRA_TIME : 0);
+  const percent = (quiz.timeLeft / total) * 100;
+  
+  display.textContent = quiz.timeLeft;
+  fill.style.width = `${percent}%`;
+  fill.classList.remove('warning', 'danger');
+  if (quiz.timeLeft <= 10) { fill.classList.add('danger'); if(quiz.timeLeft%2===0) SFX.warning(); }
+  else if (quiz.timeLeft <= 15) fill.classList.add('warning');
+  
+  if (quiz.timeLeft <= 10 && quiz.timeLeft > 0 && navigator.vibrate) navigator.vibrate(100);
+}
+
+function resetTimer() { if (quiz.timer) clearInterval(quiz.timer); }
+
+// ================= ТЕСТ =================
+function startQuiz(level) {
+  SFX.click();
+  quiz = { level, current: 0, correct: 0, selected: null, timer: null, timeLeft: BASE_TIME, feedbackPhase: false };
+  document.getElementById('quiz-level-title').textContent = `Уровень ${level}: ${LEVELS[level].title}`;
+  showScreen('quiz');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  resetTimer();
+  quiz.feedbackPhase = false;
+  const lvlData = LEVELS[quiz.level];
+  const q = lvlData.questions[quiz.current];
+  document.getElementById('progress-bar').style.width = `${(quiz.current / 5) * 100}%`;
+  document.getElementById('question-counter').textContent = `Вопрос ${quiz.current + 1} из 5`;
+  document.getElementById('question-text').textContent = q.q;
+  
+  const optsContainer = document.getElementById('options-container');
+  optsContainer.innerHTML = '';
+  quiz.selected = null;
+  document.getElementById('next-btn').disabled = true;
+  document.getElementById('timer-fill').className = 'timer-fill';
+
+  q.opts.forEach((opt, i) => {
+    const div = document.createElement('div');
+    div.className = 'option';
+    div.innerHTML = `<div class="option-marker">${String.fromCharCode(1072+i)})</div><span>${opt}</span>`;
+    div.onclick = () => selectOption(i, div);
+    optsContainer.appendChild(div);
+  });
+  startTimer();
+}
+
+function selectOption(idx, el) {
+  if (quiz.feedbackPhase) return;
+  document.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  quiz.selected = idx;
+  document.getElementById('next-btn').disabled = false;
+  SFX.click();
+}
+
+function nextQuestion(timeout = false) {
+  if (quiz.feedbackPhase) return;
+  quiz.feedbackPhase = true;
+  resetTimer();
+  
+  const lvlData = LEVELS[quiz.level];
+  const correctAns = lvlData.questions[quiz.current].ans;
+  let isCorrect = !timeout && quiz.selected === correctAns;
+
+  const options = document.querySelectorAll('.option');
+  if (isCorrect) { options[quiz.selected].classList.add('correct-anim'); SFX.correct(); quiz.correct++; }
+  else { if (quiz.selected !== null) options[quiz.selected].classList.add('wrong-anim'); SFX.wrong(); }
+
+  setTimeout(() => {
+    quiz.current++;
+    if (quiz.current >= 5) finishQuiz();
+    else renderQuestion();
+  }, 1000);
+}
+
+function finishQuiz() {
+  resetTimer();
+  const lvlData = LEVELS[quiz.level];
+  const passed = quiz.correct >= lvlData.threshold;
+  const basePoints = quiz.correct * lvlData.points;
+  const bonus = quiz.correct === 5 ? lvlData.bonus : 0;
+  const total = basePoints + bonus;
+
+  document.getElementById('res-correct').textContent = quiz.correct;
+  document.getElementById('res-points').textContent = basePoints;
+  document.getElementById('res-bonus').textContent = bonus;
+  document.getElementById('res-total').textContent = total;
+
+  const msgEl = document.getElementById('res-message');
+  if (passed) {
+    profile.bits += total;
+    if (!profile.completed.includes(quiz.level)) profile.completed.push(quiz.level);
+    if (quiz.level + 1 <= 5 && !profile.unlocked.includes(quiz.level + 1)) profile.unlocked.push(quiz.level + 1);
+    profile.history.push({ level: quiz.level, title: lvlData.title, correct: quiz.correct, date: new Date().toLocaleString() });
+    msgEl.textContent = '🟢 УРОВЕНЬ ПРОЙДЕН! Следующий разблокирован.';
+    msgEl.className = 'status-msg success';
+    SFX.levelUp();
+  } else {
+    msgEl.textContent = '🔴 Порог не преодолён (нужно ≥4 из 5). Повторите материал.';
+    msgEl.className = 'status-msg fail';
+    SFX.fail();
+  }
+  saveProfile();
+  showScreen('result');
+}
+
+// ================= МАГАЗИН =================
+function renderShop() {
+  document.getElementById('shop-bits').textContent = profile.bits;
+  const list = document.getElementById('shop-list');
+  list.innerHTML = '';
+  REWARDS.forEach(r => {
+    const owned = profile.rewards.includes(r.id);
+    const div = document.createElement('div');
+    div.className = `shop-item ${owned ? 'owned' : ''}`;
+    div.innerHTML = `
+      <div class="shop-info"><h4>${r.name}</h4><p>${r.desc}</p></div>
+      <button class="btn ${owned ? 'secondary' : ''}" style="width:auto;" ${owned ? 'disabled' : ''} onclick="buyReward('${r.id}', ${r.cost})">
+        ${owned ? '✅ Куплено' : `Купить ${r.cost}🪙`}
+      </button>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function buyReward(id, cost) {
+  if (profile.rewards.includes(id)) return;
+  if (profile.bits < cost) return alert('Недостаточно АгроБитов!');
+  profile.bits -= cost;
+  profile.rewards.push(id);
+  saveProfile();
+  renderShop();
+  SFX.purchase();
+  if (document.getElementById('screen-quiz').classList.contains('active')) {
+    setTimeout(()=>alert('🎁 Бонус активирован!'), 300);
+  }
+}
+
+// ================= ЭКСПОРТ =================
+function exportCSV() {
+  SFX.click();
+  let csv = 'Студент,Уровень,Тема,Правильных,Дата\n';
+  profile.history.forEach(h => csv += `"${profile.name}","${h.level}","${h.title}","${h.correct}","${h.date}"\n`);
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `inform_results_${profile.name.replace(/\s+/g, '_')}.csv`; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ================= ИНИЦИАЛИЗАЦИЯ =================
+window.onload = () => { loadProfile(); initAudio(); };
+window.onbeforeunload = () => { if (quiz.timer) clearInterval(quiz.timer); };
+</script>
+</body>
+</html>
